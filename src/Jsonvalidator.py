@@ -1,0 +1,94 @@
+from pathlib import Path
+from typing import TypeVar, Any
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    FilePath,
+    RootModel,
+    ValidationError
+)
+
+T = TypeVar("T", bound=BaseModel)
+
+
+class PromptItem(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    prompt: str = Field(min_length=1)
+
+class FunctionItem(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    name: str = Field(min_length=1)
+    description: str = Field(min_length=1)
+    parameters: dict[str, dict[str, str]]
+    returns: dict[str, str]
+
+
+class PromptFile(RootModel[list[PromptItem]]):
+    """ Content of the Prompts : List of PromptItem"""
+
+
+class FunctionFile(RootModel[list[FunctionItem]]):
+    """ Content of FunctionFIle : Lists of FunctionItem"""
+
+
+class FileLoader(BaseModel):
+    """Read a JSON and validate it with asked model"""
+
+    path: FilePath
+
+    def load(self, model: type[T]) -> T:
+        content = self.path.read_text(encoding="utf-8")
+        # The method .read_text open read and close the json. Utf-8 is 
+        # the standart to decode the byte for JSON
+        return model.model_validate_json(content)
+
+
+class App(BaseModel):
+    path_prompts: Path = Path("data/input/function_calling_tests.json")
+    path_function: Path = Path("data/input/functions_definition.json")
+    prompts: PromptFile | None = None
+    functions: FunctionFile | None = None
+
+    def run(self) -> None:
+        try:
+            self.prompts = FileLoader(path=self.path_prompts).load(PromptFile)
+            print("Prompt Json is Loaded and Valid")
+            self.functions = FileLoader(path=self.path_function).load(FunctionFile)
+            print("First prompts is Load and Validate")
+        except ValidationError as e:
+            self._print_errors(e)
+            return
+        except (OSError, UnicodeDecodeError) as e:
+            print(f"Erreur de lecture : {e}")
+            return
+
+
+    def get_prompt_strings(self) -> list[str]:
+        if self.prompts is None:
+            raise RuntimeError("Appelle run() avant get_prompt_strings().")
+        return [item.prompt for item in self.prompts.root]
+
+
+    def get_functions_by_name(self) -> dict[str, dict[str, Any]]:
+        if self.functions is None:
+            raise RuntimeError("Appelle run() avant get_functions_by_name().")
+        return {
+            item.name: item.model_dump(exclude={"name"})
+            for item in self.functions.root
+        }
+
+    @staticmethod
+    def _print_errors(e: ValidationError) -> None:
+        for err in e.errors():
+            loc = " -> ".join(str(part) for part in err["loc"]) or "racine"
+            print(f"Erreur [{loc}] : {err['msg']}")
+
+
+if __name__ == "__main__":
+    app = App()
+    app.run()
+    Tools = app.get_functions_by_name()
+    print(Tools)
