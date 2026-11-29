@@ -4,6 +4,9 @@ from Jsonvalidator import App
 from typing import Any
 import json
 
+class CallmeMaybeerror(Exception):
+    pass
+
 class ModelLoader(BaseModel):
     model_name: str = "Qwen/Qwen3-0.6B"
     max_new_tokens: int = Field(default=60, gt=0)
@@ -69,10 +72,12 @@ class PromptBuilder(BaseModel):
 
 
 if __name__ == '__main__':
-    tester = ModelLoader()
-
-    tester.load()
-    prompt = PromptBuilder()
-    print(tester.generate(prompt.build("What is the sum of 2 + 3")))
+    try:
+        tester = ModelLoader()
+        tester.load()
+        prompt = PromptBuilder()
+        print(tester.generate(prompt.build("What is the sum of 2 + 3")))
+    except CallmeMaybeerror as e:
+        print(e)
 
     
