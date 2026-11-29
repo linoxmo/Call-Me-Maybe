@@ -1,9 +1,12 @@
 from llm_sdk import Small_LLM_Model
 from pydantic import BaseModel, Field, PrivateAttr
+from Jsonvalidator import App
+from typing import Any
+import json
 
-class ModelTester(BaseModel):
+class ModelLoader(BaseModel):
     model_name: str = "Qwen/Qwen3-0.6B"
-    max_new_tokens: int = Field(default=20, gt=0)
+    max_new_tokens: int = Field(default=60, gt=0)
 
     _llm: Small_LLM_Model | None = PrivateAttr(default=None)
 
@@ -20,7 +23,7 @@ class ModelTester(BaseModel):
         llm = self._get_llm()
         ids = llm.encode(text) 
         print("Tokens :", ids[0].tolist())
-        print("Decode :", llm decode(ids[0]))
+        print("Decode :", llm.decode(ids[0]))
 
     def test_logits(self, text: str) -> None:
         llm = self._get_llm()
@@ -43,14 +46,33 @@ class ModelTester(BaseModel):
 
             return llm.decode(ids[prompt_len:])
 
+class PromptBuilder(BaseModel):
+    app = App()
+    app.run()
+    tools: dict[str, dict[str, Any]] = app.get_functions_by_name()
+
+    def build(self, user_prompt: str) -> str:
+        tools_json = json.dumps(self.tools, indent=2)
+        return (
+            "You are a function calling system. "
+            "Choose one function from the list and extract its arguments.\n"
+            "Available functions:\n"
+            f"{tools_json}\n\n"
+            "Example:\n"
+            "User: What is the sum of 40 and 2?\n"
+            'Answer: {"name": "fn_add_numbers", '
+            '"parameters": {"a": 40, "b": 2}}\n\n'
+            f"User: {user_prompt}\n"
+            "Answer: "
+        )
+
 
 
 if __name__ == '__main__':
-    tester = ModelTester()
+    tester = ModelLoader()
 
     tester.load()
-    tester. test_encode_decode("What is the sum of 2 and 2?")
-    tester.test_logits("What is the sum of 2 and 3?")
-    print(tester.generate("What is the sum of 2 and 3?"))
+    prompt = PromptBuilder()
+    print(tester.generate(prompt.build("What is the sum of 2 + 3")))
 
     
