@@ -61,6 +61,7 @@ class PromptBuilder(BaseModel):
             "Choose one function from the list and extract its arguments.\n"
             "Available functions:\n"
             f"{tools_json}\n\n"
+            "Write the answer as the Example is set, no more, no less"
             "Example:\n"
             "User: What is the sum of 40 and 2?\n"
             'Answer: {"name": "fn_add_numbers", '
