@@ -6,7 +6,6 @@ dependencies = [
     "pydantic",
     "llm_sdk",
     "typing",
-    "json",
 ]
 
 [tool.uv.sources]
