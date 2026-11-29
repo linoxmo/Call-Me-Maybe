@@ -47,7 +47,7 @@ class ModelLoader(BaseModel):
             return llm.decode(ids[prompt_len:])
 
 class PromptBuilder(BaseModel):
-    app = App()
+    app: App = App()
     app.run()
     tools: dict[str, dict[str, Any]] = app.get_functions_by_name()
 
