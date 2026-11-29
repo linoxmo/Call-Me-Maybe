@@ -36,16 +36,28 @@ class ModelLoader(BaseModel):
         print(f"Taille du vocabulaire : {len(logits)}")
         print(f"Token le plus probable : {best_id} -> {llm.decode([best_id])!r}")
 
-    def generate(self, prompt: str) -> str:
+    def generate_json(self, prompt: str) -> str:
             """Génération gloutonne : à chaque étape, on prend le token au logit maximal."""
             llm = self._get_llm()
             ids = llm.encode(prompt)[0].tolist()
             prompt_len = len(ids)
+            depth = 0
+            started = False
 
             for _ in range(self.max_new_tokens):
                 logits = llm.get_logits_from_input_ids(ids)
                 next_id = max(range(len(logits)), key=logits.__getitem__)
                 ids.append(next_id)
+
+                piece = llm.decode([next_id])
+                for ch in piece:
+                    if ch == "{":
+                        depth += 1
+                        started = True
+                    elif ch == "}":
+                        depth -= 1
+                if started and depth == 0:
+                    break
 
             return llm.decode(ids[prompt_len:])
 
@@ -64,10 +76,10 @@ class PromptBuilder(BaseModel):
             "Write the answer as the Example is set, no more, no less"
             "Example:\n"
             "User: What is the sum of 40 and 2?\n"
-            'Answer: {"name": "fn_add_numbers", '
+            'Answer: {"name": "add_numbers", '
             '"parameters": {"a": 40, "b": 2}}\n\n'
             f"User: {user_prompt}\n"
-            "Answer: "
+            "Answer: {{"
         )
 
 
