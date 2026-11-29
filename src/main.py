@@ -89,7 +89,7 @@ if __name__ == '__main__':
         tester = ModelLoader()
         tester.load()
         prompt = PromptBuilder()
-        print(tester.generate(prompt.build("What is the sum of 2 + 3")))
+        print(tester.generate_json(prompt.build("What is the sum of 2 + 3")))
     except CallmeMaybeerror as e:
         print(e)
 
