@@ -8,6 +8,8 @@ from pydantic import (
     RootModel,
     ValidationError
 )
+from .error import CallmeMaybeerror
+
 
 T = TypeVar("T", bound=BaseModel)
 
@@ -16,6 +18,7 @@ class PromptItem(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
 
     prompt: str = Field(min_length=1)
+
 
 class FunctionItem(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
@@ -41,12 +44,13 @@ class FileLoader(BaseModel):
 
     def load(self, model: type[T]) -> T:
         content = self.path.read_text(encoding="utf-8")
-        # The method .read_text open read and close the json. Utf-8 is 
+        # The method .read_text open read and close the json. Utf-8 is
         # the standart to decode the byte for JSON
         return model.model_validate_json(content)
 
 
-class App(BaseModel):
+class ParsingApp(BaseModel):
+    """App that validate the input of the json parameters files"""
     path_prompts: Path = Path("data/input/function_calling_tests.json")
     path_function: Path = Path("data/input/functions_definition.json")
     prompts: PromptFile | None = None
@@ -56,21 +60,18 @@ class App(BaseModel):
         try:
             self.prompts = FileLoader(path=self.path_prompts).load(PromptFile)
             print("Prompt Json is Loaded and Valid")
-            self.functions = FileLoader(path=self.path_function).load(FunctionFile)
+            self.functions = FileLoader(
+                path=self.path_function).load(FunctionFile)
             print("First prompts is Load and Validate")
         except ValidationError as e:
-            self._print_errors(e)
-            return
+            raise CallmeMaybeerror(f"Can note validate this Input: {e}") from e
         except (OSError, UnicodeDecodeError) as e:
-            print(f"Erreur de lecture : {e}")
-            return
-
+            raise CallmeMaybeerror(f"Erreur de lecture : {e}") from e
 
     def get_prompt_strings(self) -> list[str]:
         if self.prompts is None:
             raise RuntimeError("Appelle run() avant get_prompt_strings().")
         return [item.prompt for item in self.prompts.root]
-
 
     def get_functions_by_name(self) -> dict[str, dict[str, Any]]:
         if self.functions is None:
@@ -85,10 +86,3 @@ class App(BaseModel):
         for err in e.errors():
             loc = " -> ".join(str(part) for part in err["loc"]) or "racine"
             print(f"Erreur [{loc}] : {err['msg']}")
-
-
-if __name__ == "__main__":
-    app = App()
-    app.run()
-    Tools = app.get_functions_by_name()
-    print(Tools)

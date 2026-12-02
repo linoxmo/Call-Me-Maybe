@@ -1,0 +1,2 @@
+class CallmeMaybeerror(Exception):
+    pass
