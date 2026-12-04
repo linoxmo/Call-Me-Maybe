@@ -8,6 +8,9 @@ from .model_loader import ModelLoader, PromptBuilder
 class CallMeMaybe(BaseModel):
     """Main class to run the project"""
     def run(self) -> None:
+        """ Run the principale function of the project: 
+        Create a ParsingApp to get the infor
+        """
         app = ParsingApp()
         app.run()
         tools = app.get_functions_by_name()

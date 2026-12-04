@@ -50,6 +50,7 @@ and the function JSON File with functions like :
 ]
 ```
 
+## Example usage
 An example result expected is : 
 
 ```json
@@ -67,8 +68,15 @@ to solve it: the right function name and the correct arguments with proper types
 
 ## Instructions
 
-## Resources
-Hugging Face : https://huggingface.co/docs/transformers/main/chat_extras?utm_source=chatgpt.com
+To install the project, run:
+```shell
+make install
+```
+
+To run the project, run:
+```shell
+make run
+```
 
 ## ALgorithm explanation
 
@@ -77,7 +85,14 @@ Hugging Face : https://huggingface.co/docs/transformers/main/chat_extras?utm_sou
 ## Performance  analysis
 
 ## Challenges faced
+Write the regex in a simple concise form. Was adjusted with more prompte lines.
 
 ## Testing strategy
+There is 2 level of testing: 
+_ Unit test : Is the programm working well. How does it respond to a false model, how quick it is extera.
+_ Real model Evaluation: What is the performance of the model. On wich function. 
 
-## Example usage
+## Resources
+Hugging Face : https://huggingface.co/docs/transformers/main/chat_extras?utm_source=chatgpt.com
+
+Function Calling: https://github.com/QwenLM/Qwen3/blob/main/docs/source/framework/function_call.md?utm_source=chatgpt.com
