@@ -51,7 +51,7 @@ class FileLoader(BaseModel):
 
 class ParsingApp(BaseModel):
     """App that validate the input of the json parameters files"""
-    path_prompts: Path = Path("data/input/function_calling.json")
+    path_prompts: Path = Path("data/input/function_calling_tests.json")
     path_function: Path = Path("data/input/functions_definition.json")
     prompts: PromptFile | None = None
     functions: FunctionFile | None = None

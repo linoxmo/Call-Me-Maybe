@@ -50,7 +50,7 @@ class ConstrainedDecoder:
         while True:
             def ok(tok: str) -> bool:
                 if partial in names and tok == '"':
-                    return True          # on peut fermer le nom
+                    return True
                 return any(n.startswith(partial + tok) for n in names)
 
             tid = self._pick(ids, ok)
@@ -60,17 +60,33 @@ class ConstrainedDecoder:
             ids.append(tid)
             partial += tok
 
+    def _extract_numbers(self, user_prompt: str) -> list[str]:
+        return re.findall(r"(?<![\w.])-?\d+(?:\.\d+)?", user_prompt)
+
     def _generate_number(
-        self, ids: list[int], integer: bool, end_char: str
+        self, ids: list[int], integer: bool, end_char: str,
+        allowed: list[str],
     ) -> str:
         pattern = r"-?\d*" if integer else r"-?\d*\.?\d*"
+        candidates = [
+            a for a in dict.fromkeys(allowed)
+            if re.fullmatch(pattern, a)
+        ]
         partial = ""
-        for _ in range(self._max_value_tokens):
-            def ok(tok: str) -> bool:
-                if tok == end_char:
-                    return any(c.isdigit() for c in partial)
-                return re.fullmatch(pattern, partial + tok) is not None
 
+        def ok(tok: str) -> bool:
+            if tok == end_char:
+                if not any(c.isdigit() for c in partial):
+                    return False
+                return not candidates or partial in candidates
+            cand = partial + tok
+            if re.fullmatch(pattern, cand) is None:
+                return False
+            if candidates:
+                return any(a.startswith(cand) for a in candidates)
+            return True
+
+        for _ in range(self._max_value_tokens):
             tid = self._pick(ids, ok)
             tok = self._vocab[tid]
             if tok == end_char:
@@ -100,7 +116,7 @@ class ConstrainedDecoder:
 
         raise CallmeMaybeerror(f"Chaîne non terminée : {partial!r}")
 
-    def generate(self, prompt: str) -> str:
+    def generate(self, prompt: str, question: str) -> str:
         ids = self._llm.encode(prompt)[0].tolist()
 
         self._force(ids, '{"name": "')                    # étape 1
@@ -120,10 +136,15 @@ class ConstrainedDecoder:
                 self._force(ids, '"')
             elif ptype in ("number", "integer"):
                 self._force(ids, f'{sep}"{pname}": ')
-                raw = self._generate_number(ids, ptype == "integer", end_char)
+                allowed = self._extract_numbers(question)
+                raw = self._generate_number(
+                    ids, ptype == "integer", end_char, allowed
+                )
                 try:
-                    values[pname] = int(
-                        raw) if ptype == "integer" else float(raw)
+                    if ptype == "integer":
+                        values[pname] = int(raw)
+                    else:
+                        values[pname] = float(raw) if "." in raw else int(raw)
                 except ValueError as e:
                     raise CallmeMaybeerror(f"Nombre invalide : {raw!r}") from e
             else:

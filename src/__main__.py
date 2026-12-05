@@ -8,7 +8,7 @@ from .model_loader import ModelLoader, PromptBuilder
 class CallMeMaybe(BaseModel):
     """Main class to run the project"""
     def run(self) -> None:
-        """ Run the principale function of the project: 
+        """ Run the principale function of the project:
         Create a ParsingApp to get the infor
         """
         app = ParsingApp()
@@ -23,7 +23,7 @@ class CallMeMaybe(BaseModel):
 
         for user_prompt in app.get_prompt_strings():
             try:
-                raw = decoder.generate(builder.build(user_prompt))
+                raw = decoder.generate(builder.build(user_prompt), user_prompt)
                 writer.add(user_prompt, raw)
                 print(f"OK : {user_prompt}")
             except CallmeMaybeerror as e:

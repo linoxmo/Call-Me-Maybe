@@ -71,35 +71,62 @@ class ModelLoader(BaseModel):
 class PromptBuilder(BaseModel):
     tools: dict[str, dict[str, Any]]
 
-    def _example(self) -> str:
-        """Exemple construit à partir de la première vraie fonction."""
-        samples: dict[str, Any] = {
-            "string": "example", "number": 1.5, "integer": 1, "boolean": True,
-        }
-        name, spec = next(iter(self.tools.items()))
-        params = {
-            p: samples.get(s["type"], "example")
-            for p, s in spec["parameters"].items()
-        }
-        return json.dumps({"name": name, "parameters": params})
+    def _examples(self) -> str:
+        known: list[tuple[str, str, dict[str, Any]]] = [
+            (
+                "fn_add_numbers",
+                "I bought 5 apples. What is the sum of 12 and 30?",
+                {"a": 12, "b": 30},
+            ),
+            (
+                "fn_add_numbers",
+                "What is the sum of -1 and -1",
+                {"a": -1, "b": -1},
+            ),
+            (
+                "fn_get_square_root",
+                "There are 4 people here. What is the square root of 144?",
+                {"a": 144},
+            ),
+            (
+                "fn_greet",
+                "Greet Maria, she is 30 years old.",
+                {"name": "Maria"},
+            ),
+        ]
+
+        lines = [
+            f"User: {question}\n"
+            f"Answer: {json.dumps({'name': name, 'parameters': params})}"
+            for name, question, params in known
+            if name in self.tools
+        ]
+
+        return "\n\n".join(lines)
 
     def build(self, user_prompt: str) -> str:
         tools_json = json.dumps(self.tools, indent=2)
         return (
             "You are a function calling system. "
-            "Choose one function from the list and extract its arguments.\n"
+            "Choose one function from the list and extract its arguments.\n\n"
             "Available functions:\n"
             f"{tools_json}\n\n"
-            "Answer with one JSON object, as in the example.\n"
-            f"Example answer: {self._example()}\n\n"
-            f"User: {user_prompt}\n"
-            "Answer: "
             "Rules:\n"
             "- Copy string arguments exactly from the user's message.\n"
+            "- For numbers, use only the numbers the question asks about. "
+            "Ignore numbers that are only background information.\n"
             "- Regular expressions use Python syntax: "
             "[0123456789] matches numbers, "
             "[aeiouAEIOU] matches vowels, \\w+ matches words.\n"
-            "- Keep arguments short: a regex is one pattern, a "
-            "- complex caracters must be written, asterix = *"
-            "replacement is one short string.\n\n"
+            "- To match all numbers or digits, use the regex [0-9]+ "
+            "(never a specific number).\n"
+            "- To remove something, use an empty replacement string.\n"
+            "- Keep arguments short: a regex is one pattern, "
+            "a replacement is one short string.\n"
+            "- Write special characters literally, for example asterisk = *"
+            ".\n\n"
+            "Examples:\n"
+            f"{self._examples()}\n\n"
+            f"User: {user_prompt}\n"
+            "Answer: "
         )
