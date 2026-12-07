@@ -80,9 +80,3 @@ class ParsingApp(BaseModel):
             item.name: item.model_dump(exclude={"name"})
             for item in self.functions.root
         }
-
-    @staticmethod
-    def _print_errors(e: ValidationError) -> None:
-        for err in e.errors():
-            loc = " -> ".join(str(part) for part in err["loc"]) or "racine"
-            print(f"Erreur [{loc}] : {err['msg']}")
