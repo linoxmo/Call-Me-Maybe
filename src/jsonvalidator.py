@@ -15,12 +15,14 @@ T = TypeVar("T", bound=BaseModel)
 
 
 class PromptItem(BaseModel):
+    """ Class that validate a prompt"""
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
 
     prompt: str = Field(min_length=1)
 
 
 class FunctionItem(BaseModel):
+    """Class that validate the name of a function"""
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
 
     name: str = Field(min_length=1)
@@ -43,6 +45,7 @@ class FileLoader(BaseModel):
     path: FilePath
 
     def load(self, model: type[T]) -> T:
+        """load a model for each type of file"""
         content = self.path.read_text(encoding="utf-8")
         # The method .read_text open read and close the json. Utf-8 is
         # the standart to decode the byte for JSON
@@ -57,6 +60,7 @@ class ParsingApp(BaseModel):
     functions: FunctionFile | None = None
 
     def run(self) -> None:
+        """Run the parsing main loop"""
         try:
             self.prompts = FileLoader(path=self.path_prompts).load(PromptFile)
             print("Prompt Json is Loaded and Valid")
@@ -69,11 +73,13 @@ class ParsingApp(BaseModel):
             raise CallmeMaybeerror(f"Erreur de lecture : {e}") from e
 
     def get_prompt_strings(self) -> list[str]:
+        """Get a list of prompt"""
         if self.prompts is None:
             raise RuntimeError("Appelle run() avant get_prompt_strings().")
         return [item.prompt for item in self.prompts.root]
 
     def get_functions_by_name(self) -> dict[str, dict[str, Any]]:
+        """ Get a list of Functions"""
         if self.functions is None:
             raise RuntimeError("Appelle run() avant get_functions_by_name().")
         return {

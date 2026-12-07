@@ -6,6 +6,7 @@ from .error import CallmeMaybeerror
 
 
 class OutputWriter(BaseModel):
+    """ Class that generate the ouput of the code"""
     output_dir: Path = Path("data/output")
     filename: str = "function_calling_results.json"
 
@@ -26,7 +27,7 @@ class OutputWriter(BaseModel):
             ) from e
 
     def save(self) -> Path:
-        """Écrit tous les résultats dans data/output/<filename>."""
+        """Wright all results in data/output"""
         self.output_dir.mkdir(parents=True, exist_ok=True)
         path = self.output_dir / self.filename
         with path.open("w", encoding="utf-8") as f:

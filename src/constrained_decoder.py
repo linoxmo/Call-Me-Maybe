@@ -6,6 +6,8 @@ from llm_sdk import Small_LLM_Model
 
 
 class ConstrainedDecoder:
+    """Class for the constrained decoding"""
+
     def __init__(
         self,
         llm: Small_LLM_Model,
@@ -19,7 +21,7 @@ class ConstrainedDecoder:
         self._max_string_tokens: int = 120
 
     def _load_vocab(self, size: int) -> None:
-        """Texte de chaque token, calculé une seule fois."""
+        """Stock the correspondant Token Text in a List one Time"""
         if self._vocab:
             return
         for tid in range(size):
@@ -29,11 +31,12 @@ class ConstrainedDecoder:
                 self._vocab.append("")
 
     def _force(self, ids: list[int], text: str) -> None:
-        """Étapes 1 et 3 : on ajoute le texte sans demander au modèle."""
+        """Force the correspondant text to be written on the Json"""
         ids.extend(self._llm.encode(text)[0].tolist())
 
     def _pick(self, ids: list[int], ok: Callable[[str], bool]) -> int:
-        """Meilleur logit parmi les tokens dont le texte passe `ok`."""
+        """Function that force the LLM to choose a valide name
+        in the functions"""
         logits = self._llm.get_logits_from_input_ids(ids)
         self._load_vocab(len(logits))
         best_id, best_score = -1, float("-inf")
@@ -45,6 +48,7 @@ class ConstrainedDecoder:
         return best_id
 
     def _generate_name(self, ids: list[int]) -> str:
+        """ Function that Generate the name of function to use"""
         names = list(self._tools)
         partial = ""
         while True:
@@ -61,12 +65,14 @@ class ConstrainedDecoder:
             partial += tok
 
     def _extract_numbers(self, user_prompt: str) -> list[str]:
+        "Function  that extract a number, used for the negatif"
         return re.findall(r"(?<![\w.])-?\d+(?:\.\d+)?", user_prompt)
 
     def _generate_number(
         self, ids: list[int], integer: bool, end_char: str,
         allowed: list[str],
     ) -> str:
+        "Function that find the number and put them in arguments"
         pattern = r"-?\d*" if integer else r"-?\d*\.?\d*"
         candidates = [
             a for a in dict.fromkeys(allowed)
@@ -75,6 +81,8 @@ class ConstrainedDecoder:
         partial = ""
 
         def ok(tok: str) -> bool:
+            """Function that verify if the numbers are the right candidate
+            , for ambiguous questions"""
             if tok == end_char:
                 if not any(c.isdigit() for c in partial):
                     return False
@@ -96,6 +104,7 @@ class ConstrainedDecoder:
         return partial
 
     def _generate_string(self, ids: list[int]) -> str:
+        "Function that look for strings output"
         partial = ""
         for _ in range(self._max_string_tokens):
             def ok(tok: str) -> bool:
@@ -117,11 +126,12 @@ class ConstrainedDecoder:
         raise CallmeMaybeerror(f"Chaîne non terminée : {partial!r}")
 
     def generate(self, prompt: str, question: str) -> str:
+        """ Generate the final result, with constraining"""
         ids = self._llm.encode(prompt)[0].tolist()
 
-        self._force(ids, '{"name": "')                    # étape 1
-        name = self._generate_name(ids)                   # étape 2
-        self._force(ids, '", "parameters": {')            # étape 3
+        self._force(ids, '{"name": "')
+        name = self._generate_name(ids)
+        self._force(ids, '", "parameters": {')
 
         params = list(self._tools[name]["parameters"].items())
         values: dict[str, Any] = {}
